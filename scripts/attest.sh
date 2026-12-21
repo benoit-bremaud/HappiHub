@@ -11,7 +11,11 @@
 #   attest.sh verify deploy/staging <c>  a valid signed note
 #   attest.sh release <tag>              classify (stable only), verify-tag, peel, verify both
 #                                        attestations on the commit; prints the commit
+#   attest.sh origin                     prints "<forge> <owner/repo>" of the origin remote
 #
+# The forge and the repository come from the URL of `origin` only, never from another remote:
+# github.com (commit status through gh) or the owner's Forgejo (REST API with curl, token read from
+# ${FORGEJO_TOKEN_FILE:-~/.config/forgejo/token}, never printed). Any other host is refused (#565).
 # A note holds "<kind> <owner/repo> <commit>" and its SSH signature (namespace local-ci), so it
 # cannot be moved to another commit or repository. `write` refuses a dirty tree, an unpushed
 # HEAD, or a HEAD other than the commit it is given (empty or unknown included). Signing: gpg.format ssh, user.signingkey a public key file whose private key is in
@@ -19,7 +23,8 @@
 # origin/main, never from the checkout, so a branch cannot trust its own key; the same file
 # verifies release tags. Notes are fetched before use (an absent remote ref means nothing was
 # attested yet) and pushed fast-forward; when another session moved the ref meanwhile, it is
-# refetched, the note re-added and the push retried (#372). Needs git, ssh-keygen, gh.
+# refetched, the note re-added and the push retried (#372). Needs git, ssh-keygen and gh (GitHub
+# origin) or curl and jq (Forgejo origin).
 set -eu
 
 die() { echo "attest: $*" >&2; exit 1; }
@@ -27,7 +32,47 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 noteref() { case "$1" in gate) echo refs/notes/gate ;; deploy/staging) echo refs/notes/deploy ;; *) die "unknown kind '$1' (gate, deploy/staging)" ;; esac; }
-repo() { gh repo view --json nameWithOwner -q .nameWithOwner || die "could not resolve the GitHub repository"; }
+forgejo_host=git.bb-homelab.local # the owner's forge: a closed list with github.com (#565)
+fj() { # fj <api path> [curl options…]: the Forgejo API of the origin host
+  tok=${FORGEJO_TOKEN_FILE:-$HOME/.config/forgejo/token}
+  [ -r "$tok" ] || die "no readable Forgejo token file ($tok)"
+  (umask 077 && printf 'Authorization: token %s\n' "$(cat "$tok")" > "$tmp/auth")
+  p=$1; shift
+  curl -q -fsS -m 60 -H @"$tmp/auth" "$@" "https://$forgejo_host/api/v1/$p"
+}
+origin() { # sets $forge and $r (canonical owner/repo) from the origin URL
+  url=$(git config --get remote.origin.url) || die "no origin remote"
+  case "$url" in
+    https://github.com/*) forge=github path=${url#https://github.com/} ;;
+    git@github.com:*) forge=github path=${url#git@github.com:} ;;
+    ssh://git@github.com/*) forge=github path=${url#ssh://git@github.com/} ;;
+    "https://$forgejo_host/"*) forge=forgejo path=${url#"https://$forgejo_host/"} ;;
+    "git@$forgejo_host:"*) forge=forgejo path=${url#"git@$forgejo_host:"} ;;
+    "ssh://git@$forgejo_host"[:/]*) forge=forgejo path=${url#"ssh://git@$forgejo_host"}; path=${path#*/} ;;
+    *) die "origin ($(printf '%s' "$url" | sed -E 's#//[^/@]*@#//***@#')) is neither github.com nor $forgejo_host" ;;
+  esac
+  path=${path%/}; path=${path%.git}
+  printf '%s\n' "$path" | grep -Eqx '[A-Za-z0-9_][A-Za-z0-9_.-]*/[A-Za-z0-9_.-]+' || die "origin ($url) does not name an owner/repo"
+  case "$forge" in # the canonical name, so a note holds the same payload whatever the URL spelling
+    github) r=$(gh repo view "$path" --json nameWithOwner -q .nameWithOwner) || die "could not resolve the GitHub repository $path" ;;
+    forgejo) r=$(fj "repos/$path" | jq -er .full_name) || die "could not resolve the Forgejo repository $path (API error or token)" ;;
+  esac
+}
+gate_status() { # gate_status <commit>: prints the state of the commit status `gate`, "missing" when absent
+  case "$forge" in
+    github) gh api "repos/$r/commits/$1/status" -q '[.statuses[] | select(.context == "gate")][0].state // "missing"' ;;
+    forgejo) # every page until the gate context or an empty list (the API gives no reliable total)
+      sp=1
+      while [ "$sp" -le 20 ]; do
+        fj "repos/$r/commits/$1/status?page=$sp&limit=50" > "$tmp/status" || return 1
+        st=$(jq -er '(.statuses // []) as $l | if ($l | length) == 0 then "missing"
+          else [$l[] | select(.context == "gate")][0].status // "next" end' "$tmp/status") || return 1
+        [ "$st" = next ] || { echo "$st"; return 0; }
+        sp=$((sp + 1))
+      done
+      echo "attest: more than 1000 commit statuses on $1: check the gate status by hand" >&2; return 1 ;;
+  esac
+}
 fetch_notes() { # exit 2 of ls-remote is "no such ref"; anything else is an error, never "absent"
   rc=0; git ls-remote --exit-code origin "$1" > /dev/null 2>&1 || rc=$?
   case $rc in
@@ -55,7 +100,7 @@ write() { # write <kind> [expected commit]
   [ -n "$(git branch -r --contains "$sha")" ] || die "$sha is not pushed: push it, then run the gate again"
   key=$(git config user.signingkey) || die "no user.signingkey: configure SSH signing (skill local-ci § Attestation)"
   [ "$(git config gpg.format)" = ssh ] || die "gpg.format is not ssh: only SSH signing is supported (#213)"
-  r=$(repo)
+  origin
   printf '%s %s %s\n' "$1" "$r" "$sha" > "$tmp/payload"
   ssh-keygen -q -Y sign -n local-ci -f "$key" "$tmp/payload" > /dev/null 2>&1 \
     || die "ssh-keygen could not sign with $key (is its private key in ssh-agent?)"
@@ -71,8 +116,12 @@ write() { # write <kind> [expected commit]
     echo "attest: $ref moved on origin, retrying" >&2
   done
   if [ "$1" = gate ]; then # last, so a green status always has its note
-    gh api --silent -X POST "repos/$r/statuses/$sha" -f state=success -f context=gate \
-      -f description="just gate passed" || die "could not write the commit status of $sha"
+    case "$forge" in
+      github) gh api --silent -X POST "repos/$r/statuses/$sha" -f state=success -f context=gate \
+        -f description="just gate passed" ;;
+      forgejo) fj "repos/$r/statuses/$sha" -o /dev/null -H 'Content-Type: application/json' \
+        -d '{"state":"success","context":"gate","description":"just gate passed"}' ;;
+    esac || die "could not write the commit status of $sha"
   fi
   echo "attest: $1 recorded on $sha"
 }
@@ -80,11 +129,10 @@ write() { # write <kind> [expected commit]
 verify() { # verify <kind> <commit>
   ref=$(noteref "$1")
   sha=$(git rev-parse --verify --quiet "$2^{commit}") || die "unknown commit $2"
-  r=$(repo)
+  origin
   signers
   if [ "$1" = gate ]; then
-    state=$(gh api "repos/$r/commits/$sha/status" \
-      -q '[.statuses[] | select(.context == "gate")][0].state // "missing"') || die "could not read the commit status of $sha"
+    state=$(gate_status "$sha") || die "could not read the commit status of $sha"
     [ "$state" = success ] || die "status gate is $state on $sha: run just gate on it"
   fi
   fetch_notes "$ref"
@@ -116,5 +164,6 @@ case "${1:-}" in
   write) [ $# -eq 2 ] || [ $# -eq 3 ] || die "usage: attest.sh write <kind> [commit]"; shift; write "$@" ;;
   verify) [ $# -eq 3 ] || die "usage: attest.sh verify <kind> <commit>"; verify "$2" "$3" ;;
   release) [ $# -eq 2 ] || die "usage: attest.sh release <tag>"; release "$2" ;;
-  *) die "usage: attest.sh write <kind> [commit] | verify <kind> <commit> | release <tag>" ;;
+  origin) [ $# -eq 1 ] || die "usage: attest.sh origin"; origin; echo "$forge $r" ;;
+  *) die "usage: attest.sh write <kind> [commit] | verify <kind> <commit> | release <tag> | origin" ;;
 esac
