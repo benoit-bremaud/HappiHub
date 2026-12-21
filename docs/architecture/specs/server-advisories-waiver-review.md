@@ -39,13 +39,19 @@ GHSA-x8j4-g9rr-8j87, fixed in 7 only).
    declared ranges so the lockfile takes body-parser 1.20.9, qs ≥ 6.16.1, glob 14.0.x ≥ 14.0.8,
    minimatch ≥ 11.0.8, cross-spawn ≥ 7.1.1 and semver 6.3.2 / ≥ 7.8.6. No `overrides`, no major bump of
    a direct dependency, no source change expected; node-pg-migrate is the only migration runner
-   (`npm run migrate`, `seed:demo`), so the integration suite proves it.
+   (`npm run migrate`; `jobs/migrate.js` passes `useGlob: false`), so the integration suite proves it.
+   `npm update` also moves dev-only transitive majors (superagent 9 → 10 under supertest 7.3, @types/node,
+   openapi-types, js-yaml 3 → 4, regjsparser); express, pg, connect-pg-simple and express-session are
+   unchanged.
 2. Server waiver kept: glob 7.2.3 (GHSA-c6wh-w8c3-cv3g), dev only under jest 29; its only fix is glob 14,
    reachable only with a jest major migration. One entry, reason names the path, follow-up #417 (jest 30).
 3. Client: one entry per new advisory, same format as today (`client <package> <version>, toolchain,
    #414` or `runtime, #413`); every client entry, old and new, gets the expiry decided in D2, under the `effectiveUntil` key (osv-scanner 2.7.1 deprecates `ignoreUntil`, same semantics).
 4. Remove the server part of each reason; drop the joi entry (no client copy) and every entry left with
-   no finding (`osv-scanner` reports unused ignores).
+   no finding (`osv-scanner` reports unused ignores): GHSA-gcqx-w48m-w2h4 (deepmerge, cited in #411) and
+   GHSA-86w9-cpqp-85rv (node-forge) are no longer reported.
+6. HappiHub's own attest cases move to `scripts/test-attest-local.sh`, so the resynced `test-attest.sh`
+   stays byte-identical to `~/.claude/scripts`.
 5. Header comment updated: date of this review, counts, the rule that a waiver date is reviewed before
    it expires (HANDOVER next actions carry the date).
 
@@ -77,8 +83,12 @@ New advisories still turn the gate red at any time, since waivers are per adviso
 ## Acceptance criteria
 
 - AC411-1: `osv-scanner` on the server lockfile reports only GHSA-c6wh-w8c3-cv3g on glob 7.2.3 (waived).
-- AC411-2: `osv-scanner` on all three lockfiles is green with `osv-scanner.toml`; no entry is unused.
+- AC411-2: `osv-scanner` on all three lockfiles is green with `osv-scanner.toml`; the output lists no unused ignore
+  (checked by reading it: osv-scanner exits 0 on unused ignores).
 - AC411-3: every entry names its issue and expires on the D2 date; the joi entry is gone.
 - AC411-4: server unit and PostgreSQL integration suites, `npm run migrate` on an empty database and the
   E2E suite pass; `just gate` passes without waiver.
 - AC411-5: HANDOVER next actions carry the new expiry date; a new issue tracks the jest 30 migration.
+
+Known limit: waivers are per advisory across lockfiles, so a client waiver also hides the same advisory
+on the server; locking the server fixes in needs a server-only config (follow-up issue).

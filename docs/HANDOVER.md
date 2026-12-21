@@ -126,6 +126,8 @@ CI follow-ups (#410, ADR-0005): the `osv-scanner.toml` waivers expired on 2026-1
 #411 (2026-12-21, [spec](architecture/specs/server-advisories-waiver-review.md)) fixed the server production
 advisories and re-dated the 79 remaining entries to **2027-03-31** (#413 react-router 7, #414 react-scripts
 toolchain, #417 jest 30 for the server dev copy of glob 7): land or review each before that date;
+#418 scans the server lockfile with server-only waivers (a client waiver hides the same advisory on the
+server today); #419 gives `just merge` the filtered squash body;
 #412 declares `authTagLength` on the field cipher and lifts the Semgrep exclusion; owner actions: revoke
 the collector tokens, remove the old `happihub-sonar.*` user units, convert the clone to a full one
 (`git fetch --refetch --no-filter`) and enable the nightly timer
