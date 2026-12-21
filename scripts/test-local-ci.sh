@@ -57,6 +57,7 @@ body security | grep -q -- '--error' || fail "semgrep lost --error (findings wou
 for f in $(git ls-files '*package-lock.json'); do just --evaluate lockfiles | grep -q -- "$f" || fail "osv-scanner misses $f"; ok; done
 [ -s .github/allowed_signers ] || fail ".github/allowed_signers missing or empty (the gate trust store)"; ok
 body test | grep -q '^ *sh scripts/test-attest.sh$' || fail "test does not run the attestation tests"; ok
+body test | grep -q '^ *sh scripts/test-attest-local.sh$' || fail "test does not run the HappiHub attestation cases"; ok
 body integration | grep -q 'npm run test:integration' || fail "integration does not run the server integration suite"; ok
 
 # No GitHub workflow (ADR-0005: nothing deploys from GitHub).

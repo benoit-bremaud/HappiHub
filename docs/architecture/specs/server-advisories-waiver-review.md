@@ -50,10 +50,10 @@ GHSA-x8j4-g9rr-8j87, fixed in 7 only).
 4. Remove the server part of each reason; drop the joi entry (no client copy) and every entry left with
    no finding (`osv-scanner` reports unused ignores): GHSA-gcqx-w48m-w2h4 (deepmerge, cited in #411) and
    GHSA-86w9-cpqp-85rv (node-forge) are no longer reported.
-6. HappiHub's own attest cases move to `scripts/test-attest-local.sh`, so the resynced `test-attest.sh`
-   stays byte-identical to `~/.claude/scripts`.
 5. Header comment updated: date of this review, counts, the rule that a waiver date is reviewed before
    it expires (HANDOVER next actions carry the date).
+6. HappiHub's own attest cases move to `scripts/test-attest-local.sh`, so the resynced `test-attest.sh`
+   stays byte-identical to `~/.claude/scripts`.
 
 ## Decision D1 — server fix strategy
 
@@ -91,4 +91,4 @@ New advisories still turn the gate red at any time, since waivers are per adviso
 - AC411-5: HANDOVER next actions carry the new expiry date; a new issue tracks the jest 30 migration.
 
 Known limit: waivers are per advisory across lockfiles, so a client waiver also hides the same advisory
-on the server; locking the server fixes in needs a server-only config (follow-up issue).
+on the server; locking the server fixes in needs a server-only config (#418).
