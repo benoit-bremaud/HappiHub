@@ -54,7 +54,8 @@ References to skills and to `agents-skills` point at the owner's `~/.claude` too
 
 `just merge <pr>` is the only merge path: it refuses unless the PR head carries the gate attestation
 (signed note on `refs/notes/gate` + commit status `gate`, verified against `.github/allowed_signers`
-read from `origin/main`). Needs Docker, `sonar-scanner` on `PATH`, the SonarQube token file and
+read from `origin/main`), and it squashes with the PR body filtered of `Co-authored-by` trailers
+(`scripts/merge-pr.sh`, #419). Needs Docker, `sonar-scanner` on `PATH`, the SonarQube token file and
 the signer's SSH key in `ssh-agent` (`git config gpg.format ssh`, `user.signingkey`).
 
 The underlying commands still work alone. From server/: `npm test -- --runInBand` and

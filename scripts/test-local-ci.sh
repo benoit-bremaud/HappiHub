@@ -2,7 +2,7 @@
 # Tests for the local CI wiring (#410, skill local-ci rule 7): the tiers compose (check ⊇ lint + test +
 # security + secrets; gate and nightly ⊇ check, and both run the integration suite), gate captures the
 # head SHA before its first check, refuses a dirty tree and ends with the attestation on that SHA,
-# merge verifies it (agents-skills ADR-0003), no GitHub workflow exists (ADR-0005), mise.toml pins the
+# merge verifies it through merge-pr.sh with a filtered squash body (agents-skills ADR-0003, #419), no GitHub workflow exists (ADR-0005), mise.toml pins the
 # .nvmrc Node, lefthook.yml is valid and wires the commit-msg and pre-push hooks, the commit-msg check
 # accepts and refuses the right subjects (100-character limit included), and in a throwaway repository
 # L0 (`just fast`) passes a clean staged change and an empty stage but refuses a staged secret and a
@@ -45,19 +45,21 @@ body gate | grep -q -- "trivy config --skip-dirs '\*\*/node_modules'" || fail "t
 body gate | grep -q 'npm ci --ignore-scripts' || fail "gate does not reinstall the lockfiles"; ok
 deps nightly | grep -qw full-clone || fail "nightly does not refuse a partial clone first (trufflehog)"; ok
 body gate | grep -q '^ *echo "WARNING: trivy image is report-only' || fail "gate hides the report-only image scan (rule 5: a skipped step says so, #416)"; ok
-for r in gate merge; do body "$r" | grep -q '^ *set -eu$' || fail "$r lacks set -eu (a failed step must stop before the attestation)"; ok; done
+body gate | grep -q '^ *set -eu$' || fail "gate lacks set -eu (a failed step must stop before the attestation)"; ok
 body gate | grep -q '^ *sh scripts/attest.sh write gate "\$head"$' || fail "gate does not attest the captured head"; ok
 dirty=$(body gate | grep -n 'git status --porcelain' | head -1 | cut -d: -f1); hd=$(body gate | grep -n '^ *head=$(git rev-parse HEAD)$' | cut -d: -f1); ck=$(body gate | grep -n '^ *just check$' | cut -d: -f1)
 [ -n "$dirty" ] && [ -n "$hd" ] && [ -n "$ck" ] && [ "$dirty" -lt "$hd" ] && [ "$hd" -lt "$ck" ] \
   || fail "gate must refuse a dirty tree, then capture HEAD, before its first check"; ok
-body merge | grep -q '^ *sh scripts/attest.sh verify gate "\$sha"$' || fail "merge does not verify the attestation"; ok
-body merge | grep -q -- '--match-head-commit "\$sha"' || fail "merge does not pin the head SHA"; ok
+body merge | grep -qE '^ *sh scripts/merge-pr\.sh \{\{ *quote\(pr\) *\}\}$' || fail "merge does not go through scripts/merge-pr.sh (#419)"; ok
+grep -q '^  sh "\$here/attest.sh" verify gate "\$1"$' scripts/merge-pr.sh || fail "merge-pr.sh does not verify the attestation"; ok
+grep -q -- '--match-head-commit "\$sha" --body "\$body"$' scripts/merge-pr.sh || fail "merge-pr.sh does not pin the head SHA with the filtered body"; ok
 body test | grep -q -- '--coverage' || fail "test does not run the unit suites with coverage"; ok
 body security | grep -q -- '--error' || fail "semgrep lost --error (findings would not fail)"; ok
 for f in $(git ls-files '*package-lock.json'); do just --evaluate lockfiles | grep -q -- "$f" || fail "osv-scanner misses $f"; ok; done
 [ -s .github/allowed_signers ] || fail ".github/allowed_signers missing or empty (the gate trust store)"; ok
 body test | grep -q '^ *sh scripts/test-attest.sh$' || fail "test does not run the attestation tests"; ok
 body test | grep -q '^ *sh scripts/test-attest-local.sh$' || fail "test does not run the HappiHub attestation cases"; ok
+for t in test-merge-pr test-merge-body; do body test | grep -q "^ *sh scripts/$t.sh$" || fail "test does not run $t.sh (#419)"; ok; done
 body integration | grep -q 'npm run test:integration' || fail "integration does not run the server integration suite"; ok
 
 # No GitHub workflow (ADR-0005: nothing deploys from GitHub).

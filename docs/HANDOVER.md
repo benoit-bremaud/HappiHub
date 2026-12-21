@@ -1,6 +1,6 @@
 # HappiHub handover
 
-Updated: 2026-12-21 (#411 server advisories, waiver review). The recovery work and V1 bricks D (accounts/associations), B (event
+Updated: 2026-12-21 (#419 filtered squash body in just merge). The recovery work and V1 bricks D (accounts/associations), B (event
 lifecycle backend), the event client (#252), encryption at rest (#310), the demo seed (#251), the public agenda (#366), the cultural poster (#382) and modal dialogs (#346) are merged to main. No further application code is authorized without the
 owner's completed UML approval gate for that increment.
 
@@ -127,7 +127,9 @@ CI follow-ups (#410, ADR-0005): the `osv-scanner.toml` waivers expired on 2026-1
 advisories and re-dated the 79 remaining entries to **2027-03-31** (#413 react-router 7, #414 react-scripts
 toolchain, #417 jest 30 for the server dev copy of glob 7): land or review each before that date;
 #418 scans the server lockfile with server-only waivers (a client waiver hides the same advisory on the
-server today); #419 gives `just merge` the filtered squash body;
+server today); #419 (2026-12-21, [spec](architecture/specs/merge-filtered-squash-body.md)) gave `just merge`
+the filtered squash body (`scripts/merge-pr.sh`, `merge-body.sh` and their tests, byte-identical to
+`~/.claude/scripts`: resync them with `attest.sh`);
 #412 declares `authTagLength` on the field cipher and lifts the Semgrep exclusion; owner actions: revoke
 the collector tokens, remove the old `happihub-sonar.*` user units, convert the clone to a full one
 (`git fetch --refetch --no-filter`) and enable the nightly timer
