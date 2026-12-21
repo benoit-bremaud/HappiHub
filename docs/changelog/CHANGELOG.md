@@ -74,6 +74,8 @@ history and [handover](../HANDOVER.md) for the current state.
 
 ### Fixed
 
+- Server dependencies take the fixes of eleven published advisories (body-parser 1.20.9, qs, joi 17.13.9,
+  node-pg-migrate 9.0.1 with glob 14 and minimatch 11; cross-spawn and semver in the test toolchain) (#411).
 - The API guide documents `204` for `PATCH /api/associations/:slug`, as the server answers (#333, via #397).
 - An edit conflict that waited on a concurrent save names that save's editor instead of
   `null` (#374).

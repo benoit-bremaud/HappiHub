@@ -12,7 +12,7 @@ set shell := ["sh", "-eu", "-c"]
 
 # Semgrep Community Edition via uv, not mise: a mise pipx install needs a mise-managed Python.
 semgrep := "uvx semgrep@1.184.0"
-# Advisory GHSA-based waivers live in osv-scanner.toml (one entry per advisory, time-boxed, #411).
+# Advisory GHSA-based waivers live in osv-scanner.toml (one entry per advisory, time-boxed, #413 #414 #417).
 lockfiles := "--lockfile server/package-lock.json --lockfile client/package-lock.json --lockfile e2e/package-lock.json"
 postgres_image := "postgres:17.6-alpine@sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94"
 
@@ -55,6 +55,7 @@ test: node-guard
     cd client && CI=false npm run build
     sh scripts/test-local-ci.sh
     sh scripts/test-attest.sh
+    sh scripts/test-attest-local.sh
 
 # 172 s on the reference laptop, so L2 and L3 only (the L1 budget is 3 min).
 # Server integration suite on a disposable PostgreSQL container (jest.integration.cjs: 80 % branch floor)

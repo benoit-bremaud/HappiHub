@@ -5,6 +5,26 @@ Latest entries appear first. Product/release changes belong in the changelog;
 current work and next actions belong in [the work plan](docs/WORK_PLAN.md) and
 [the handover](docs/HANDOVER.md).
 
+## 2026-12-21
+
+- **#411 server advisories and waiver review** (branch `chore/411-server-advisories`,
+  [spec](docs/architecture/specs/server-advisories-waiver-review.md)). The `osv-scanner.toml` waivers
+  expired on 2026-12-10, so `just check` and `just gate` were red: 101 findings at `2289c0d` (server 5
+  waived + 9 new, client 47 waived + 40 new). Owner validated D1 A 475/500 (bump `node-pg-migrate`
+  ^9.0.1 and `joi` ^17.13.9, `npm update` in range; vs `overrides` 350, re-date 205) and D2 B 385/500
+  (client waivers until 2027-03-31; vs 2027-01-31 335, 2027-06-30 350). Server lockfile: body-parser
+  1.20.9, qs 6.16.3/6.17.2, glob 14.0.9, minimatch 11.0.19, cross-spawn 7.1.2, semver 6.3.2/7.8.6. One
+  server finding stays waived: glob 7.2.3 under jest 29 (GHSA-c6wh-w8c3-cv3g, dev only, fixed in glob 14
+  only), follow-up #417 (jest 30). `osv-scanner.toml` regenerated from an unfiltered scan: 79 entries,
+  one per advisory, all `effectiveUntil = 2027-03-31` (osv-scanner 2.7.1 deprecates `ignoreUntil`); the joi entry is gone. Client runtime exposure:
+  four react-router 6 advisories (#413). `test-attest.sh` failed under the owner's global
+  `tag.gpgSign=true`: `attest.sh` and `test-attest.sh` resynced byte-identical from `~/.claude/scripts`
+  (owner option A 440/500; upstream #529 config isolation, #631 Forgejo origin), with
+  `check-cassettes.sh`, which the upstream test covers (HappiHub records no cassette). The four
+  HappiHub-only attest cases (empty, unknown and moved commit, tampered signature) move to
+  `scripts/test-attest-local.sh` (5 cases). `ignoreUntil` → `effectiveUntil` (osv-scanner 2.7.1).
+  Adversarial review round 1: 0 Must, 5 Should, 6 Nice.
+
 ## 2026-11-10
 
 - **#410 local-first CI, zero GitHub workflow** (branch `ci/410-local-ci-no-workflows`,
