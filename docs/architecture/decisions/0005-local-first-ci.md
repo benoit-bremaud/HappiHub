@@ -29,7 +29,8 @@ another machine, SonarQube never skipped (agents-skills #159), the pre-merge gat
     commit-msg: Conventional Commits subject.
   - L1 `just check` on pre-push (< 3 min, 40 s measured): typos, shellcheck, `lefthook validate`,
     hadolint on both Dockerfiles; the server unit suite with coverage, the client suite with the
-    former CI coverage globs, the client build; the tests of the CI wiring and of the attestation (and, since #419, of `merge-pr.sh`);
+    former CI coverage globs, the client build; the tests of the CI wiring and of the attestation
+    (and, since #419, of `merge-pr.sh` and `merge-body.sh`);
     Semgrep Community Edition `p/default` on `server`, `client/src`, `e2e`; osv-scanner on the
     three lockfiles; gitleaks on the whole history.
   - L2 `just gate` before every merge, on the pushed head: L1, the server integration suite on a
