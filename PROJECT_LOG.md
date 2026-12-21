@@ -7,6 +7,22 @@ current work and next actions belong in [the work plan](docs/WORK_PLAN.md) and
 
 ## 2026-12-21
 
+- **#419 filtered squash body in `just merge`** (branch `chore/419-filtered-squash-body`,
+  [spec](docs/architecture/specs/merge-filtered-squash-body.md)). The `merge` recipe squashed with
+  GitHub's generated body, which appends the branch commits' `Co-authored-by` trailers (no-AI-trace rule,
+  agents-skills #433; found by the #411 adversarial review). Owner validated D1 A 480/500 (vendor
+  `merge-pr.sh`, `merge-body.sh`, `test-merge-pr.sh`, `test-merge-body.sh` byte-identical from
+  `~/.claude/scripts`, template recipe `sh scripts/merge-pr.sh {{quote(pr)}}`; vs `--body` in the inline
+  recipe 300, inline `sed` 195) and D2 A 470/500 (pin `jq = "1.8.2"` in `mise.toml`; vs the global jq 260).
+  `merge-pr.sh` keeps the attestation check and `--match-head-commit`, and fails when the squash commit
+  still holds a trailer. `just test` runs the 49 + 9 upstream cases; `test-local-ci.sh` (70 cases) guards
+  the recipe, the attestation and head pinning in `merge-pr.sh`, and the test wiring.
+  Adversarial review round 1: 0 Must, 2 Should (CONTRIBUTING and ADR-0005 L1 test lists), 2 Nice (the
+  recipe must hold only the `merge-pr.sh` line; header wrap), all fixed; the upstream empty-body case of
+  `merge-pr.sh` goes to agents-skills #672. Verify round 2: gate open, 0 Must, 0 Should, 3 Nice (header
+  wrap still long, ADR-0005 line names `merge-body.sh` too, the recipe header must have no dependency),
+  all fixed.
+
 - **#411 server advisories and waiver review** (branch `chore/411-server-advisories`,
   [spec](docs/architecture/specs/server-advisories-waiver-review.md)). The `osv-scanner.toml` waivers
   expired on 2026-12-10, so `just check` and `just gate` were red: 101 findings at `2289c0d` (server 5

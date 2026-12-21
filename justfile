@@ -56,6 +56,8 @@ test: node-guard
     sh scripts/test-local-ci.sh
     sh scripts/test-attest.sh
     sh scripts/test-attest-local.sh
+    sh scripts/test-merge-pr.sh
+    sh scripts/test-merge-body.sh
 
 # 172 s on the reference laptop, so L2 and L3 only (the L1 budget is 3 min).
 # Server integration suite on a disposable PostgreSQL container (jest.integration.cjs: 80 % branch floor)
@@ -111,14 +113,10 @@ gate:
     echo "WARNING: trivy image is report-only, the base-image findings do not block (#416)" >&2
     sh scripts/attest.sh write gate "$head"
 
-# Merge a PR only when its exact head SHA carries the gate attestation (agents-skills ADR-0003)
+# Merge a PR only when its exact head SHA carries the gate attestation (agents-skills ADR-0003), with a
+# squash body filtered of co-author trailers (#419): scripts/merge-pr.sh, vendored from ~/.claude/scripts
 merge pr:
-    #!/bin/sh
-    set -eu
-    sha=$(gh pr view {{quote(pr)}} --json headRefOid -q .headRefOid)
-    git fetch --quiet origin "$sha"
-    sh scripts/attest.sh verify gate "$sha"
-    gh pr merge {{quote(pr)}} --squash --match-head-commit "$sha"
+    sh scripts/merge-pr.sh {{quote(pr)}}
 
 # TruffleHog cannot read a partial (blob:none) clone: refuse it before the four minutes of check + integration.
 [private]

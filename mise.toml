@@ -19,6 +19,7 @@ trufflehog = "3.99.8"
 osv-scanner = "2.7.1"  # the three package-lock.json
 trivy = "0.76.2"       # compose and Dockerfile configuration, the two images (just gate)
 uv = "0.13.7"          # Semgrep Community Edition via `uvx semgrep@…`
+jq = "1.8.2"           # justfile `test` (test-merge-pr.sh), merge-pr.sh on a Forgejo origin
 
 [settings]
 lockfile = true

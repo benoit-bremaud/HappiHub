@@ -74,6 +74,8 @@ history and [handover](../HANDOVER.md) for the current state.
 
 ### Fixed
 
+- `just merge` squash-merges with the PR body filtered of `Co-authored-by` trailers and checks the
+  squash commit afterwards, through the vendored `scripts/merge-pr.sh` and `merge-body.sh` (#419).
 - Server dependencies take the fixes of eleven published advisories (body-parser 1.20.9, qs, joi 17.13.9,
   node-pg-migrate 9.0.1 with glob 14 and minimatch 11; cross-spawn and semver in the test toolchain) (#411).
 - The API guide documents `204` for `PATCH /api/associations/:slug`, as the server answers (#333, via #397).
