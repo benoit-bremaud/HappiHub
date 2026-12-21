@@ -16,7 +16,7 @@ current work and next actions belong in [the work plan](docs/WORK_PLAN.md) and
   1.20.9, qs 6.16.3/6.17.2, glob 14.0.9, minimatch 11.0.19, cross-spawn 7.1.2, semver 6.3.2/7.8.6. One
   server finding stays waived: glob 7.2.3 under jest 29 (GHSA-c6wh-w8c3-cv3g, dev only, fixed in glob 14
   only), follow-up #417 (jest 30). `osv-scanner.toml` regenerated from an unfiltered scan: 79 entries,
-  one per advisory, all `ignoreUntil = 2027-03-31`; the joi entry is gone. Client runtime exposure:
+  one per advisory, all `effectiveUntil = 2027-03-31` (osv-scanner 2.7.1 deprecates `ignoreUntil`); the joi entry is gone. Client runtime exposure:
   four react-router 6 advisories (#413).
 
 ## 2026-11-10

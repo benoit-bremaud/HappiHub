@@ -2,7 +2,7 @@
 
 Status: validated by the owner on 2026-12-21 (D1 = A, D2 = B). Date: 2026-12-21. Work item: issue #411.
 This note fixes the server advisories reported by `osv-scanner` and reviews the client waivers,
-whose `ignoreUntil` of 2026-12-10 has passed, so `just check` and `just gate` are green again.
+whose expiry (`ignoreUntil`) of 2026-12-10 has passed, so `just check` and `just gate` are green again.
 
 ## Evidence
 
@@ -43,7 +43,7 @@ GHSA-x8j4-g9rr-8j87, fixed in 7 only).
 2. Server waiver kept: glob 7.2.3 (GHSA-c6wh-w8c3-cv3g), dev only under jest 29; its only fix is glob 14,
    reachable only with a jest major migration. One entry, reason names the path, follow-up #417 (jest 30).
 3. Client: one entry per new advisory, same format as today (`client <package> <version>, toolchain,
-   #414` or `runtime, #413`); every client entry, old and new, gets the `ignoreUntil` decided in D2.
+   #414` or `runtime, #413`); every client entry, old and new, gets the expiry decided in D2, under the `effectiveUntil` key (osv-scanner 2.7.1 deprecates `ignoreUntil`, same semantics).
 4. Remove the server part of each reason; drop the joi entry (no client copy) and every entry left with
    no finding (`osv-scanner` reports unused ignores).
 5. Header comment updated: date of this review, counts, the rule that a waiver date is reviewed before
