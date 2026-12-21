@@ -2,8 +2,8 @@
 # Tests for the local CI wiring (#410, skill local-ci rule 7): the tiers compose (check ⊇ lint + test +
 # security + secrets; gate and nightly ⊇ check, and both run the integration suite), gate captures the
 # head SHA before its first check, refuses a dirty tree and ends with the attestation on that SHA,
-# merge verifies it through merge-pr.sh with a filtered squash body (agents-skills ADR-0003, #419), no GitHub workflow exists (ADR-0005), mise.toml pins the
-# .nvmrc Node, lefthook.yml is valid and wires the commit-msg and pre-push hooks, the commit-msg check
+# merge verifies it through merge-pr.sh with a filtered squash body (agents-skills ADR-0003, #419), no
+# GitHub workflow exists (ADR-0005), mise.toml pins the .nvmrc Node, lefthook.yml is valid and wires the commit-msg and pre-push hooks, the commit-msg check
 # accepts and refuses the right subjects (100-character limit included), and in a throwaway repository
 # L0 (`just fast`) passes a clean staged change and an empty stage but refuses a staged secret and a
 # staged typo, and the installed commit-msg hook refuses a bad subject. Needs mise, just, lefthook,
@@ -51,6 +51,7 @@ dirty=$(body gate | grep -n 'git status --porcelain' | head -1 | cut -d: -f1); h
 [ -n "$dirty" ] && [ -n "$hd" ] && [ -n "$ck" ] && [ "$dirty" -lt "$hd" ] && [ "$hd" -lt "$ck" ] \
   || fail "gate must refuse a dirty tree, then capture HEAD, before its first check"; ok
 body merge | grep -qE '^ *sh scripts/merge-pr\.sh \{\{ *quote\(pr\) *\}\}$' || fail "merge does not go through scripts/merge-pr.sh (#419)"; ok
+[ "$(body merge | grep -vc '^merge')" -eq 1 ] || fail "merge runs more than scripts/merge-pr.sh (a second merge path)"; ok
 grep -q '^  sh "\$here/attest.sh" verify gate "\$1"$' scripts/merge-pr.sh || fail "merge-pr.sh does not verify the attestation"; ok
 grep -q -- '--match-head-commit "\$sha" --body "\$body"$' scripts/merge-pr.sh || fail "merge-pr.sh does not pin the head SHA with the filtered body"; ok
 body test | grep -q -- '--coverage' || fail "test does not run the unit suites with coverage"; ok
